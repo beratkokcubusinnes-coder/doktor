@@ -24,3 +24,33 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Force select text to be white */
+select.custom-white-select {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: transparent !important;
+}
+
+/* Ensure options are readable (dark blue text on white background) */
+select.custom-white-select option {
+  color: #003366 !important;
+  background-color: #ffffff !important;
+}
+
+/* Select2 Specific Overrides for Appointment Form */
+.cs_appointment_form .select2-container--default .select2-selection--single .select2-selection__rendered {
+  color: #ffffff !important;
+}
+
+.cs_appointment_form .select2-container--default .select2-selection--single .select2-selection__placeholder {
+  color: #ffffff !important;
+}
+
+/* Ensure Select2 background is transparent to match design */
+.cs_appointment_form .select2-container--default .select2-selection--single {
+  background-color: transparent !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  /* Optional match */
+}
