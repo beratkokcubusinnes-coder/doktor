@@ -110,7 +110,7 @@ export default function ScriptLoader() {
                 });
 
                 // Social Buttons Toggle (for team members)
-                $('.cs_social_btns .cs_share').on('click', function (e: any) {
+                $('.cs_social_btns .cs_share').on('click', function (this: any, e: any) {
                     e.preventDefault();
                     $(this).parent().toggleClass('active');
                 });
