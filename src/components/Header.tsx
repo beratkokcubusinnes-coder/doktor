@@ -55,7 +55,7 @@ export default function Header() {
                     <div className="cs_main_header_in">
                         <div className="cs_main_header_left">
                             <Link className="cs_site_branding" href={lp('/')}>
-                                <img src="/assets/img/logo_black.svg" alt="Logo" />
+                                <img src={t('settings.logo') || "/assets/img/logo_black.svg"} alt="Logo" />
                             </Link>
                         </div>
                         <div className="cs_main_header_center">

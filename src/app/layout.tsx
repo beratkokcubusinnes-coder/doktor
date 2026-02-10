@@ -15,7 +15,6 @@ export default function RootLayout({
   return (
     <html lang="tr" className="no-js" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/assets/img/favicon.png" />
         <link rel="stylesheet" href="/assets/css/bootstrap.min.css" />
         <link rel="stylesheet" href="/assets/css/fontawesome.min.css" />
         <link rel="stylesheet" href="/assets/css/animate.css" />

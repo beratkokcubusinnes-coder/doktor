@@ -73,57 +73,79 @@ const defaultMenu: MenuItem[] = [
 
 export function MenuProvider({ children }: { children: ReactNode }) {
     const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const saved = localStorage.getItem('site_menu');
-        if (saved) {
+        const fetchMenu = async () => {
             try {
-                setMenuItems(JSON.parse(saved));
+                const response = await fetch('/api/menu');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && data.length > 0) {
+                        setMenuItems(data);
+                    } else {
+                        setMenuItems(defaultMenu);
+                    }
+                }
             } catch (e) {
-                console.error("Failed to parse menu items", e);
+                console.error("Failed to fetch menu", e);
                 setMenuItems(defaultMenu);
+            } finally {
+                setIsLoading(false);
             }
-        } else {
-            setMenuItems(defaultMenu);
-        }
+        };
+        fetchMenu();
     }, []);
 
-    useEffect(() => {
-        if (menuItems.length > 0) {
-            localStorage.setItem('site_menu', JSON.stringify(menuItems));
+    const saveToServer = async (items: MenuItem[]) => {
+        try {
+            await fetch('/api/menu', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(items)
+            });
+        } catch (e) {
+            console.error("Failed to sync menu with server", e);
         }
-    }, [menuItems]);
+    };
 
     const addMenuItem = (item: Omit<MenuItem, 'id'>) => {
         const newItem: MenuItem = {
             ...item,
             id: Date.now().toString()
         };
-        setMenuItems(prev => [...prev, newItem].sort((a, b) => a.order - b.order));
+        const updated = [...menuItems, newItem].sort((a, b) => a.order - b.order);
+        setMenuItems(updated);
+        saveToServer(updated);
     };
 
     const updateMenuItem = (id: string, updatedItem: Partial<MenuItem>) => {
-        setMenuItems(prev => prev.map(item => item.id === id ? { ...item, ...updatedItem } : item));
+        const updated = menuItems.map(item => item.id === id ? { ...item, ...updatedItem } : item);
+        setMenuItems(updated);
+        saveToServer(updated);
     };
 
     const deleteMenuItem = (id: string) => {
-        setMenuItems(prev => prev.filter(item => item.id !== id && item.parentId !== id));
+        const updated = menuItems.filter(item => item.id !== id && item.parentId !== id);
+        setMenuItems(updated);
+        saveToServer(updated);
     };
 
     const reorderMenuItems = (newItems: MenuItem[]) => {
         setMenuItems(newItems);
+        saveToServer(newItems);
     };
 
     const resetMenu = () => {
         if (confirm('Bütün menü düzenini varsayılana döndürmek istediğinize emin misiniz? Mevcut değişiklikleriniz silinecektir.')) {
-            localStorage.removeItem('site_menu');
             setMenuItems(defaultMenu);
+            saveToServer(defaultMenu);
         }
     };
 
     return (
         <MenuContext.Provider value={{ menuItems, addMenuItem, updateMenuItem, deleteMenuItem, reorderMenuItems, resetMenu }}>
-            {children}
+            {!isLoading && children}
         </MenuContext.Provider>
     );
 }

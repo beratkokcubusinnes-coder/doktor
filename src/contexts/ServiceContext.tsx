@@ -15,6 +15,7 @@ const ServiceContext = createContext<ServiceContextType | undefined>(undefined);
 
 export function ServiceProvider({ children }: { children: ReactNode }) {
     const [services, setServices] = useState<Service[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     // Sample initial data if empty
     const initialServices: Service[] = [
@@ -41,23 +42,38 @@ export function ServiceProvider({ children }: { children: ReactNode }) {
     ];
 
     useEffect(() => {
-        const saved = localStorage.getItem('services');
-        if (saved) {
+        const fetchServices = async () => {
             try {
-                setServices(JSON.parse(saved));
+                const response = await fetch('/api/services');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && data.length > 0) {
+                        setServices(data);
+                    } else {
+                        setServices(initialServices);
+                    }
+                }
             } catch (e) {
+                console.error("Failed to fetch services", e);
                 setServices(initialServices);
+            } finally {
+                setIsLoading(false);
             }
-        } else {
-            setServices(initialServices);
-        }
+        };
+        fetchServices();
     }, []);
 
-    useEffect(() => {
-        if (services.length > 0) {
-            localStorage.setItem('services', JSON.stringify(services));
+    const saveToServer = async (updatedServices: Service[]) => {
+        try {
+            await fetch('/api/services', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedServices)
+            });
+        } catch (e) {
+            console.error("Failed to sync services with server", e);
         }
-    }, [services]);
+    };
 
     const addService = (newService: Omit<Service, 'id' | 'createdAt' | 'updatedAt'>) => {
         const service: Service = {
@@ -66,17 +82,23 @@ export function ServiceProvider({ children }: { children: ReactNode }) {
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
         };
-        setServices(prev => [service, ...prev]);
+        const updated = [service, ...services];
+        setServices(updated);
+        saveToServer(updated);
     };
 
     const updateService = (id: string, updatedFields: Partial<Service>) => {
-        setServices(prev => prev.map(s =>
+        const updated = services.map(s =>
             s.id === id ? { ...s, ...updatedFields, updatedAt: new Date().toISOString() } : s
-        ));
+        );
+        setServices(updated);
+        saveToServer(updated);
     };
 
     const deleteService = (id: string) => {
-        setServices(prev => prev.filter(s => s.id !== id));
+        const updated = services.filter(s => s.id !== id);
+        setServices(updated);
+        saveToServer(updated);
     };
 
     const getServiceBySlug = (slug: string) => {
@@ -85,7 +107,7 @@ export function ServiceProvider({ children }: { children: ReactNode }) {
 
     return (
         <ServiceContext.Provider value={{ services, addService, updateService, deleteService, getServiceBySlug }}>
-            {children}
+            {!isLoading && children}
         </ServiceContext.Provider>
     );
 }

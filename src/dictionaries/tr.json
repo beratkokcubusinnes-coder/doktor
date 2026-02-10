@@ -191,5 +191,7 @@
     "time.date": "Tarih Seçiniz",
     "common.toc": "İçerik Tablosu",
     "common.show": "göster",
-    "common.hide": "gizle"
+    "common.hide": "gizle",
+    "settings.logo": "/assets/img/logo_black.svg",
+    "settings.favicon": "/assets/img/favicon.png"
 }

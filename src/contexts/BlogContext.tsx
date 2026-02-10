@@ -30,36 +30,38 @@ const initialPosts: BlogPost[] = [];
 export function BlogProvider({ children }: { children: ReactNode }) {
     const [posts, setPosts] = useState<BlogPost[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const savedPosts = localStorage.getItem('blog_posts');
-        const savedCategories = localStorage.getItem('blog_categories');
-
-        if (savedPosts) {
+        const fetchBlogData = async () => {
             try {
-                setPosts(JSON.parse(savedPosts));
+                const response = await fetch('/api/blog');
+                if (response.ok) {
+                    const data = await response.json();
+                    setPosts(data.posts || []);
+                    setCategories(data.categories && data.categories.length > 0 ? data.categories : initialCategories);
+                }
             } catch (e) {
-                setPosts(initialPosts);
-            }
-        } else {
-            setPosts(initialPosts);
-        }
-
-        if (savedCategories) {
-            try {
-                setCategories(JSON.parse(savedCategories));
-            } catch (e) {
+                console.error("Failed to fetch blog data", e);
                 setCategories(initialCategories);
+            } finally {
+                setIsLoading(false);
             }
-        } else {
-            setCategories(initialCategories);
-        }
+        };
+        fetchBlogData();
     }, []);
 
-    useEffect(() => {
-        localStorage.setItem('blog_posts', JSON.stringify(posts));
-        localStorage.setItem('blog_categories', JSON.stringify(categories));
-    }, [posts, categories]);
+    const saveToServer = async (p: BlogPost[], c: Category[]) => {
+        try {
+            await fetch('/api/blog', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ posts: p, categories: c })
+            });
+        } catch (e) {
+            console.error("Failed to sync blog data with server", e);
+        }
+    };
 
     const addPost = (newPost: Omit<BlogPost, 'id' | 'date'>) => {
         const post: BlogPost = {
@@ -67,15 +69,21 @@ export function BlogProvider({ children }: { children: ReactNode }) {
             id: Date.now().toString(),
             date: new Date().toISOString()
         };
-        setPosts(prev => [post, ...prev]);
+        const updatedPosts = [post, ...posts];
+        setPosts(updatedPosts);
+        saveToServer(updatedPosts, categories);
     };
 
     const updatePost = (id: string, updatedPost: Partial<BlogPost>) => {
-        setPosts(prev => prev.map(p => p.id === id ? { ...p, ...updatedPost } : p));
+        const updatedPosts = posts.map(p => p.id === id ? { ...p, ...updatedPost } : p);
+        setPosts(updatedPosts);
+        saveToServer(updatedPosts, categories);
     };
 
     const deletePost = (id: string) => {
-        setPosts(prev => prev.filter(p => p.id !== id));
+        const updatedPosts = posts.filter(p => p.id !== id);
+        setPosts(updatedPosts);
+        saveToServer(updatedPosts, categories);
     };
 
     const getPostBySlug = (slug: string) => posts.find(p => p.slug === slug);
@@ -83,15 +91,21 @@ export function BlogProvider({ children }: { children: ReactNode }) {
 
     const addCategory = (newCat: Omit<Category, 'id'>) => {
         const cat: Category = { ...newCat, id: Date.now().toString() };
-        setCategories(prev => [...prev, cat]);
+        const updatedCats = [...categories, cat];
+        setCategories(updatedCats);
+        saveToServer(posts, updatedCats);
     };
 
     const updateCategory = (id: string, updatedCat: Partial<Category>) => {
-        setCategories(prev => prev.map(c => c.id === id ? { ...c, ...updatedCat } : c));
+        const updatedCats = categories.map(c => c.id === id ? { ...c, ...updatedCat } : c);
+        setCategories(updatedCats);
+        saveToServer(posts, updatedCats);
     };
 
     const deleteCategory = (id: string) => {
-        setCategories(prev => prev.filter(c => c.id !== id));
+        const updatedCats = categories.filter(c => c.id !== id);
+        setCategories(updatedCats);
+        saveToServer(posts, updatedCats);
     };
 
     return (
@@ -99,7 +113,7 @@ export function BlogProvider({ children }: { children: ReactNode }) {
             posts, categories, addPost, updatePost, deletePost, getPostBySlug, getPostById,
             addCategory, updateCategory, deleteCategory
         }}>
-            {children}
+            {!isLoading && children}
         </BlogContext.Provider>
     );
 }

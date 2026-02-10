@@ -25,13 +25,36 @@ const ContactContext = createContext<ContactContextType | undefined>(undefined);
 
 export function ContactProvider({ children }: { children: ReactNode }) {
     const [messages, setMessages] = useState<ContactMessage[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const savedMessages = localStorage.getItem('contact_messages');
-        if (savedMessages) {
-            setMessages(JSON.parse(savedMessages));
-        }
+        const fetchMessages = async () => {
+            try {
+                const response = await fetch('/api/contact');
+                if (response.ok) {
+                    const data = await response.json();
+                    setMessages(data || []);
+                }
+            } catch (e) {
+                console.error("Failed to fetch contact messages", e);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchMessages();
     }, []);
+
+    const saveToServer = async (updatedMessages: ContactMessage[]) => {
+        try {
+            await fetch('/api/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedMessages)
+            });
+        } catch (e) {
+            console.error("Failed to sync contact messages with server", e);
+        }
+    };
 
     const addMessage = (msg: Omit<ContactMessage, 'id' | 'date' | 'status'>) => {
         const newMessage: ContactMessage = {
@@ -40,28 +63,28 @@ export function ContactProvider({ children }: { children: ReactNode }) {
             date: new Date().toLocaleString('tr-TR'),
             status: 'Yeni'
         };
-        const updatedMessages = [newMessage, ...messages];
-        setMessages(updatedMessages);
-        localStorage.setItem('contact_messages', JSON.stringify(updatedMessages));
+        const updated = [newMessage, ...messages];
+        setMessages(updated);
+        saveToServer(updated);
     };
 
     const updateMessageStatus = (id: string, status: ContactMessage['status']) => {
-        const updatedMessages = messages.map(msg =>
+        const updated = messages.map(msg =>
             msg.id === id ? { ...msg, status } : msg
         );
-        setMessages(updatedMessages);
-        localStorage.setItem('contact_messages', JSON.stringify(updatedMessages));
+        setMessages(updated);
+        saveToServer(updated);
     };
 
     const deleteMessage = (id: string) => {
-        const updatedMessages = messages.filter(msg => msg.id !== id);
-        setMessages(updatedMessages);
-        localStorage.setItem('contact_messages', JSON.stringify(updatedMessages));
+        const updated = messages.filter(msg => msg.id !== id);
+        setMessages(updated);
+        saveToServer(updated);
     };
 
     return (
         <ContactContext.Provider value={{ messages, addMessage, updateMessageStatus, deleteMessage }}>
-            {children}
+            {!isLoading && children}
         </ContactContext.Provider>
     );
 }

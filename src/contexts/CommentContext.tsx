@@ -15,27 +15,41 @@ const CommentContext = createContext<CommentContextType | undefined>(undefined);
 
 export function CommentProvider({ children }: { children: ReactNode }) {
     const [comments, setComments] = useState<Comment[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const saved = localStorage.getItem('service_comments');
-        if (saved) {
+        const fetchComments = async () => {
             try {
-                const parsed = JSON.parse(saved);
-                // Migration: Ensure all comments have a status
-                const migrated = parsed.map((c: any) => ({
-                    ...c,
-                    status: c.status || 'approved'
-                }));
-                setComments(migrated);
+                const response = await fetch('/api/comments');
+                if (response.ok) {
+                    const data = await response.json();
+                    // Migration: Ensure all comments have a status
+                    const migrated = data.map((c: any) => ({
+                        ...c,
+                        status: c.status || 'approved'
+                    }));
+                    setComments(migrated);
+                }
             } catch (e) {
-                console.error("Failed to parse comments", e);
+                console.error("Failed to fetch comments", e);
+            } finally {
+                setIsLoading(false);
             }
-        }
+        };
+        fetchComments();
     }, []);
 
-    useEffect(() => {
-        localStorage.setItem('service_comments', JSON.stringify(comments));
-    }, [comments]);
+    const saveToServer = async (updatedComments: Comment[]) => {
+        try {
+            await fetch('/api/comments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedComments)
+            });
+        } catch (e) {
+            console.error("Failed to sync comments with server", e);
+        }
+    };
 
     const addComment = (newComment: Omit<Comment, 'id' | 'date' | 'status'>) => {
         const comment: Comment = {
@@ -44,15 +58,21 @@ export function CommentProvider({ children }: { children: ReactNode }) {
             date: new Date().toISOString(),
             status: 'pending' // Users start as pending
         };
-        setComments(prev => [comment, ...prev]);
+        const updated = [comment, ...comments];
+        setComments(updated);
+        saveToServer(updated);
     };
 
     const deleteComment = (id: string) => {
-        setComments(prev => prev.filter(c => c.id !== id));
+        const updated = comments.filter(c => c.id !== id);
+        setComments(updated);
+        saveToServer(updated);
     };
 
     const updateComment = (id: string, updatedComment: Partial<Comment>) => {
-        setComments(prev => prev.map(c => c.id === id ? { ...c, ...updatedComment } : c));
+        const updated = comments.map(c => c.id === id ? { ...c, ...updatedComment } : c);
+        setComments(updated);
+        saveToServer(updated);
     };
 
     const getCommentsBySlug = (slug: string) => {
@@ -61,7 +81,7 @@ export function CommentProvider({ children }: { children: ReactNode }) {
 
     return (
         <CommentContext.Provider value={{ comments, addComment, deleteComment, updateComment, getCommentsBySlug }}>
-            {children}
+            {!isLoading && children}
         </CommentContext.Provider>
     );
 }

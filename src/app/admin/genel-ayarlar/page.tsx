@@ -12,6 +12,8 @@ export default function GeneralSettings() {
     const [activeMediaTarget, setActiveMediaTarget] = useState<string | null>(null);
 
     const imageSettings = [
+        { id: 'logo', name: 'Site Logosu', key: 'settings.logo', description: 'Header ve Admin panelinde görünen ana logo' },
+        { id: 'favicon', name: 'Site Faviconu', key: 'settings.favicon', description: 'Tarayıcı sekmesinde görünen küçük simge' },
         { id: 'hero.bg', name: 'Hero Arkaplan Görseli', key: 'settings.home.hero.bg', description: 'Hero bölümünün büyük arkaplan görseli' },
         { id: 'hero.img', name: 'Hero Ön Plan Görseli', key: 'settings.home.hero.img', description: 'Hero bölümünde sağ tarafta duran doktor/hasta görseli' },
         { id: 'about.img1', name: 'Hakkımızda Görsel 1 (Video Üstü)', key: 'settings.home.about.img1', description: 'Hakkımızda bölümündeki video butonunun olduğu görsel' },

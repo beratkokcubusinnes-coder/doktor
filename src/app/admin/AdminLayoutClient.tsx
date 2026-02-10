@@ -89,7 +89,7 @@ export default function AdminLayout({
             }}>
                 <div className="cs_admin_logo p-4" style={{ borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
                     <Link href="/">
-                        <img src="/assets/img/logo_black.svg" alt="Logo" style={{ height: '40px' }} />
+                        <img src={t('settings.logo') || "/assets/img/logo_black.svg"} alt="Logo" style={{ height: '40px' }} />
                     </Link>
                     <div className="cs_fs_12 cs_medium cs_accent_color mt-2" style={{ letterSpacing: '2px', textTransform: 'uppercase' }}>Admin Panel</div>
                 </div>
@@ -221,7 +221,7 @@ export default function AdminLayout({
                                                                 notif.type === 'comment' ? 'rgba(40,167,69,0.1)' : 'rgba(255,193,7,0.1)'
                                                         }}>
                                                             <i className={`fa-solid cs_fs_16 ${notif.type === 'appointment' ? 'fa-calendar-check text-primary' :
-                                                                    notif.type === 'comment' ? 'fa-comments text-success' : 'fa-envelope text-warning'
+                                                                notif.type === 'comment' ? 'fa-comments text-success' : 'fa-envelope text-warning'
                                                                 }`}></i>
                                                         </div>
                                                         <div className="flex-grow-1">
